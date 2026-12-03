@@ -14,8 +14,8 @@
                 <td>{{ o.customer_name }}</td>
                 <td>{% if o.shortage() %}<span class="pill pill-warning">Not enough filament</span>{% endif %}</td>
                 <td class="actions">
-                    <button hx-post="/orders/{{ o.id }}/complete" hx-target="#orders-region">Mark complete</button>
-                    <button hx-delete="/orders/{{ o.id }}" hx-target="#orders-region">Delete</button>
+                    <button hx-post="/orders/{{ o.id }}/complete" hx-target="#orders-region" hx-confirm="Mark order #{{ o.id }} complete? This deducts {{ o.filament_required_g|fmt_amount('filament') }} of {{ o.filament.table_name }}.">Mark complete</button>
+                    <button hx-delete="/orders/{{ o.id }}" hx-target="#orders-region" hx-confirm="Delete order #{{ o.id }} for {{ o.product.name }}? This cannot be undone.">Delete</button>
                 </td>
             </tr>
             {% endfor %}
