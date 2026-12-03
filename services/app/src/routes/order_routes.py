@@ -14,7 +14,21 @@ bp = Blueprint("order", __name__)
 
 @bp.route("/orders/new")
 def new_order():
-    return render_template("new_order.html", form={}, errors={})
+    return render_template("new_order.html", form={}, errors={}, labels={})
+
+
+def _order_labels(form):
+    """Display names for the posted product, type, and filament, so the boxes
+    still show what was chosen after a validation error."""
+    product_id = str(form.get("product_id") or "").strip()
+    filament_id = str(form.get("filament_id") or "").strip()
+    product = g.db_session.get(Product, int(product_id)) if product_id.isdigit() else None
+    filament = g.db_session.get(Filament, int(filament_id)) if filament_id.isdigit() else None
+    return {
+        "product": product.name if product else "",
+        "type": (request.form.get("type") or "").strip(),
+        "filament": filament.table_name if filament else "",
+    }
 
 
 @bp.route("/orders/new/warning")
@@ -60,10 +74,12 @@ def orders():
     if request.method == "POST":
         cleaned, errs = order_controller.validate_create(request.form)
         if errs:
-            return render_template("new_order.html", form=cleaned, errors=error_dict(errs))
+            return render_template("new_order.html", form=cleaned, errors=error_dict(errs),
+                                   labels=_order_labels(cleaned))
         number, err = order_controller.create(g.db_session, cleaned)
         if err:
-            return render_template("new_order.html", form=cleaned, errors={"Product": E.message(err)})
+            return render_template("new_order.html", form=cleaned, errors={"Product": E.message(err)},
+                                   labels=_order_labels(cleaned))
         flash(f"Order #{number} created.", "success")
         return redirect("/orders/new")
     return render_template("orders.html", **_orders_context())

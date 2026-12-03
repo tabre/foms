@@ -6,7 +6,7 @@
 <form method="post" class="form" action="/setup">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
     <label for="username" class="required">Username *</label>
-    <input id="username" name="username" required/>
+    <input id="username" name="username" value="{{ username or '' }}" required/>
     {% if errors.get("Username") %}<div class="field-error" role="alert">{{ errors["Username"] }}</div>{% endif %}
     <label for="password" class="required">Password *</label>
     <input id="password" name="password" type="password" required/>

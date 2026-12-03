@@ -124,12 +124,12 @@ def edit_filament(item_id: int):
     if errs:
         f = g.db_session.get(filament_controller.Filament, item_id)
         d = error_dict(errs)
-        return render_template("fragments/edit_filament_form.html", f=f,
+        return render_template("fragments/edit_filament_form.html", f=f, values=request.form,
                                error=d.get("Type") or d.get("Color") or next(iter(d.values()), None))
     f, err = filament_controller.edit(g.db_session, item_id, cleaned)
     if err:
         f = g.db_session.get(filament_controller.Filament, item_id)
-        return render_template("fragments/edit_filament_form.html", f=f, error=E.message(err))
+        return render_template("fragments/edit_filament_form.html", f=f, values=request.form, error=E.message(err))
     return _row_with_notice(render_template("fragments/filament_row.html", f=f), f"Saved changes to {f.table_name}.")
 
 
@@ -139,12 +139,14 @@ def edit_product(item_id: int):
     if errs:
         p = g.db_session.get(product_controller.Product, item_id)
         d = error_dict(errs)
-        return render_template("fragments/edit_product_form.html", p=p,
+        return render_template("fragments/edit_product_form.html", p=p, values=request.form,
+                               filament_label=_filament_label(request.form.get("filament_id")),
                                error=d.get("Name") or d.get("Weight per unit (g)") or next(iter(d.values()), None))
     p, err = product_controller.edit(g.db_session, item_id, cleaned)
     if err:
         p = g.db_session.get(product_controller.Product, item_id)
-        return render_template("fragments/edit_product_form.html", p=p, error=E.message(err))
+        return render_template("fragments/edit_product_form.html", p=p, values=request.form,
+                               filament_label=_filament_label(request.form.get("filament_id")), error=E.message(err))
     return _row_with_notice(render_template("fragments/product_row.html", p=p), f"Saved changes to {p.name}.")
 
 
@@ -170,7 +172,22 @@ def delete_product(item_id: int):
 
 @bp.route("/items/new")
 def add_item():
-    return render_template("add_item.html", kind=request.args.get("kind", "filament"), errors={})
+    return render_template("add_item.html", kind=request.args.get("kind", "filament"), errors={},
+                           form={}, labels={})
+
+
+def _filament_label(filament_id) -> str:
+    """Display text for a filament id posted back in a form; empty if unknown."""
+    value = (filament_id or "").strip()
+    if not value.isdigit():
+        return ""
+    f = g.db_session.get(filament_controller.Filament, int(value))
+    return f.table_name if f else ""
+
+
+def _add_item_error(kind, errors):
+    labels = {"filament_id": _filament_label(request.form.get("filament_id"))}
+    return render_template("add_item.html", kind=kind, errors=errors, form=request.form, labels=labels)
 
 
 @bp.route("/filaments", methods=["POST"])
@@ -178,10 +195,10 @@ def create_filament():
     cleaned, errs = filament_controller.validate_add(request.form)
     kind = "filament"
     if errs:
-        return render_template("add_item.html", kind=kind, errors=error_dict(errs))
+        return _add_item_error(kind, error_dict(errs))
     _id, err = filament_controller.add(g.db_session, cleaned)
     if err:
-        return render_template("add_item.html", kind=kind, errors={"Type": err})
+        return _add_item_error(kind, {"Type": err})
     flash("Filament added.", "success")
     return redirect(f"/items/new?kind={kind}")
 
@@ -191,9 +208,9 @@ def create_product():
     cleaned, errs = product_controller.validate_add(request.form)
     kind = "product"
     if errs:
-        return render_template("add_item.html", kind=kind, errors=error_dict(errs))
+        return _add_item_error(kind, error_dict(errs))
     _id, err = product_controller.add(g.db_session, cleaned)
     if err:
-        return render_template("add_item.html", kind=kind, errors={"Name": err})
+        return _add_item_error(kind, {"Name": err})
     flash("Product added.", "success")
     return redirect(f"/items/new?kind={kind}")

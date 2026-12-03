@@ -6,7 +6,7 @@
 <form method="post" class="form" action="/login">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
     <label for="username" class="required">Username *</label>
-    <input id="username" name="username" required/>
+    <input id="username" name="username" value="{{ username or '' }}" required autofocus/>
     <label for="password" class="required">Password *</label>
     <input id="password" name="password" type="password" required/>
     <label class="checkbox"><input type="checkbox" name="remember"/> Keep me signed in</label>

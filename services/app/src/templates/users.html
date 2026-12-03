@@ -37,7 +37,7 @@
     <form class="form" method="post" action="/users">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <label for="username" class="required">Username *</label>
-        <input id="username" name="username" required/>
+        <input id="username" name="username" value="{{ username or '' }}" required/>
         <label for="password" class="required">Password *</label>
         <input id="password" name="password" type="password" required/>
         <button type="submit" class="primary">Add user</button>

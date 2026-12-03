@@ -7,12 +7,12 @@
     <form class="form" method="post" action="/orders" id="order-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 
-        {{ macros.combobox("Product", "product_id", "/options/products", value=form.product_id, required=True, extra_class="prefill-source") }}
+        {{ macros.combobox("Product", "product_id", "/options/products", value=form.product_id, text=labels.get('product', ''), required=True, extra_class="prefill-source") }}
         <div class="field-info" id="product-info"></div>
         {% if errors.get("Product") %}<div class="field-error" role="alert">{{ errors["Product"] }}</div>{% endif %}
 
-        {{ macros.combobox("Filament type", "type", "/options/filament-types", value=form.type, required=True, extra_class="prefill-target") }}
-        {{ macros.combobox("Color", "filament_id", "/options/filaments", value=form.filament_id, required=True, params="type=" + (form.type or ""), extra_class="prefill-target", depends="type") }}
+        {{ macros.combobox("Filament type", "type", "/options/filament-types", value=labels.get('type', ''), text=labels.get('type', ''), required=True, extra_class="prefill-target") }}
+        {{ macros.combobox("Color", "filament_id", "/options/filaments", value=form.filament_id, text=labels.get('filament', ''), required=True, params="type=" + (labels.get('type', '')), extra_class="prefill-target", depends="type") }}
 
         <label for="quantity" class="required">Quantity *</label>
         <input id="quantity" name="quantity" type="number" min="1" max="9999" value="{{ form.quantity or 1 }}" required/>

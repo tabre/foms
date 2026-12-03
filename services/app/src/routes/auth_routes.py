@@ -36,7 +36,7 @@ def login():
             s, request.form.get("username", ""), request.form.get("password", "")
         )
         if err:
-            return render_template("login.html", error=E.message(err))
+            return render_template("login.html", error=E.message(err), username=request.form.get("username", ""))
         session_row = auth_controller.create_session(s, user, bool(request.form.get("remember")))
         resp = make_response(redirect(request.args.get("next") or "/"))
         _cookie(resp, session_row)
@@ -58,7 +58,7 @@ def setup():
         if password != confirm:
             errors.append({"field": "Confirm password", "message": E.passwords_do_not_match()})
         if errors:
-            return render_template("setup.html", errors=error_dict(errors))
+            return render_template("setup.html", errors=error_dict(errors), username=username)
 
         user = User(username=username, credential=auth_controller.hash_password(password))
         s.add(user)
@@ -93,7 +93,8 @@ def add_user():
         errors.append({"field": "Username", "message": "That username already exists."})
     if errors:
         rows = s.execute(select(User)).scalars().all()
-        return render_template("users.html", users=rows, error=error_dict(errors).get("Username"), pw_error=None)
+        return render_template("users.html", users=rows, error=error_dict(errors).get("Username"), pw_error=None,
+                               username=username)
     s.add(User(username=username, credential=auth_controller.hash_password(password)))
     s.commit()
     return redirect("/users")

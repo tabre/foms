@@ -4,10 +4,10 @@
 {% endif %}
 {% endmacro %}
 
-{% macro combobox(label, name, url, value="", required=False, params="", extra_class="", depends="") %}
+{% macro combobox(label, name, url, value="", required=False, params="", extra_class="", depends="", text="") %}
 <div class="combobox {{ extra_class }}" data-url="{{ url }}" data-params="{{ params }}" {% if depends %}data-depends="{{ depends }}"{% endif %}>
     <label for="cb-{{ name }}"{% if required %} class="required"{% endif %}>{{ label }}{% if required %} *{% endif %}</label>
-    <input id="cb-{{ name }}" class="combo-input" type="text" autocomplete="off"
+    <input id="cb-{{ name }}" class="combo-input" type="text" autocomplete="off" value="{{ text }}"
            role="combobox" aria-expanded="false" aria-controls="list-{{ name }}"
            data-name="{{ name }}" data-value="{{ value }}"
            {% if required %}data-required="1"{% endif %}/>
