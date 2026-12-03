@@ -4,6 +4,12 @@
 {% block content %}
 {% include "fragments/banners.html" %}
 
+<div class="form-column">
+    <label for="stock-search" class="sr-only">Search stock</label>
+    <input id="stock-search" type="search" placeholder="Search by name, type, or color" autocomplete="off"/>
+    <p class="empty" id="stock-no-match" hidden>No stock matches your search.</p>
+</div>
+
 <section class="panel">
     <h2>Filament</h2>
     {% if filaments %}

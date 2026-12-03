@@ -49,6 +49,7 @@ button.primary { background: var(--bg-accent); border-color: var(--border-accent
 .big { font-size: 20px; }
 .secondary { color: var(--text-secondary); }
 .hidden { display: none; }
+tr.row[hidden] { display: none !important; }
 
 .combobox { position: relative; }
 .combo-list { list-style: none; margin: 0; padding: 0; border: 0.5px solid var(--border-strong);
