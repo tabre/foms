@@ -2,5 +2,10 @@
 {% block title %}Orders | FOMS{% endblock %}
 {% block heading %}Orders{% endblock %}
 {% block content %}
+<div class="form-column">
+    <label for="order-search" class="sr-only">Search orders</label>
+    <input id="order-search" name="q" type="search" value="{{ search }}" placeholder="Search by customer name or order number" autocomplete="off"
+           hx-get="/orders/search" hx-trigger="input changed delay:300ms" hx-target="#orders-region" hx-swap="outerHTML"/>
+</div>
 {% include "fragments/orders_region.html" %}
 {% endblock %}

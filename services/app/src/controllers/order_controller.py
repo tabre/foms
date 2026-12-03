@@ -1,7 +1,9 @@
 """Order business rules."""
+from datetime import datetime
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 
 from src import errors as E
 from src import validation as V
@@ -53,31 +55,47 @@ def create(session, cleaned):
     return order.id, None
 
 
-def list_orders(session, open_page=1, done_page=1):
+def _search_clause(search: str):
+    """Match customer name, or the order number when the search is a whole number."""
+    if not search:
+        return None
+    pattern = "%" + search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    clauses = [func.concat(Order.customer_first_name, " ", Order.customer_last_name).ilike(pattern)]
+    if search.isdigit() and int(search) <= 2147483647:
+        clauses.append(Order.id == int(search))
+    return or_(*clauses)
+
+
+def list_orders(session, open_page=1, done_page=1, search=""):
     """List orders: open ones by due date then id ascending, completed ones by
-    completion date descending, one page at a time."""
+    completion date descending, one page at a time. An optional search narrows
+    both lists by customer name or order number."""
     from src.config import settings
     size = settings.table_page_size
+    search = (search or "").strip().lstrip("#").strip()
+    match = _search_clause(search)
 
-    open_q = select(Order).where(Order.complete_date.is_(None)).order_by(
-        Order.due_date.asc(), Order.id.asc()
-    )
-    open_total = session.execute(select(Order).where(Order.complete_date.is_(None))).scalars().all()
+    open_base = select(Order).where(Order.complete_date.is_(None))
+    done_base = select(Order).where(Order.complete_date.is_not(None))
+    if match is not None:
+        open_base = open_base.where(match)
+        done_base = done_base.where(match)
+
+    open_total = session.execute(select(func.count()).select_from(open_base.subquery())).scalar_one()
     open_rows = session.execute(
-        open_q.limit(size).offset((open_page - 1) * size)
+        open_base.order_by(Order.due_date.asc(), Order.id.asc()).limit(size).offset((open_page - 1) * size)
     ).scalars().all()
 
-    done_total = session.execute(select(Order).where(Order.complete_date.is_not(None))).scalars().all()
+    done_total = session.execute(select(func.count()).select_from(done_base.subquery())).scalar_one()
     done_rows = session.execute(
-        select(Order).where(Order.complete_date.is_not(None)).order_by(
-            Order.complete_date.desc()
-        ).limit(size).offset((done_page - 1) * size)
+        done_base.order_by(Order.complete_date.desc()).limit(size).offset((done_page - 1) * size)
     ).scalars().all()
 
+    today = datetime.now(ZoneInfo(settings.default_timezone)).date()
     return {
-        "open_rows": open_rows, "open_total": len(open_total), "open_page": open_page,
-        "done_rows": done_rows, "done_total": len(done_total), "done_page": done_page,
-        "page_size": size,
+        "open_rows": open_rows, "open_total": open_total, "open_page": open_page,
+        "done_rows": done_rows, "done_total": done_total, "done_page": done_page,
+        "page_size": size, "search": search, "today": today,
     }
 
 

@@ -43,10 +43,16 @@ def _orders_context(error=None, message=None):
         g.db_session,
         open_page=int(request.args.get("open_page") or 1),
         done_page=int(request.args.get("done_page") or 1),
+        search=request.values.get("q", ""),
     )
     ctx["error"] = error
     ctx["message"] = message
     return ctx
+
+
+@bp.route("/orders/search")
+def orders_search():
+    return render_template("fragments/orders_region.html", **_orders_context())
 
 
 @bp.route("/orders", methods=["GET", "POST"])
