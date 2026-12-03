@@ -3,6 +3,7 @@ from flask import Blueprint, flash, g, redirect, render_template, request
 
 from src import errors as E
 from src.controllers import order_controller
+from src.formatting import fmt_amount
 from src.models import Filament, Product
 from src.routes import error_dict # Noqa: F401 (used by create path)
 
@@ -30,13 +31,14 @@ def order_warning():
     return render_template("fragments/order_warning.html", warning=warning)
 
 
-def _orders_context(error=None):
+def _orders_context(error=None, message=None):
     ctx = order_controller.list_orders(
         g.db_session,
         open_page=int(request.args.get("open_page") or 1),
         done_page=int(request.args.get("done_page") or 1),
     )
     ctx["error"] = error
+    ctx["message"] = message
     return ctx
 
 
@@ -59,7 +61,8 @@ def complete_order(order_id: int):
     order, err = order_controller.complete(g.db_session, order_id)
     if err:
         return render_template("fragments/orders_region.html", **_orders_context(E.message(err)))
-    return render_template("fragments/orders_region.html", **_orders_context())
+    message = f"Order #{order.id} completed. {fmt_amount('filament', order.filament_required_g)} deducted from {order.filament.table_name}."
+    return render_template("fragments/orders_region.html", **_orders_context(message=message))
 
 
 @bp.route("/orders/<int:order_id>", methods=["DELETE"])
@@ -67,4 +70,4 @@ def delete_order(order_id: int):
     ok, err = order_controller.delete(g.db_session, order_id)
     if err:
         return render_template("fragments/orders_region.html", **_orders_context(E.message(err)))
-    return render_template("fragments/orders_region.html", **_orders_context())
+    return render_template("fragments/orders_region.html", **_orders_context(message=f"Order #{order_id} deleted."))

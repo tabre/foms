@@ -4,6 +4,7 @@ from flask import Blueprint, flash, g, redirect, render_template, request
 from src import errors as E
 from src import validation as V
 from src.controllers import alert_controller, filament_controller, product_controller
+from src.formatting import fmt_amount, fmt_grams, fmt_units
 from src.routes import error_dict
 
 bp = Blueprint("stock", __name__)
@@ -83,7 +84,8 @@ def adjust_filament(item_id: int):
     f, err = filament_controller.adjust(g.db_session, item_id, request.form.get("direction"), amount)
     if err:
         return _adjust_error("filament", "f", item_id, request.form.get("direction"), request.form.get("amount"), err)
-    return render_template("fragments/filament_row.html", f=f)
+    message = _adjust_message(request.form.get("direction"), fmt_grams(amount), f.table_name, fmt_amount("filament", f.get_stock()))
+    return _row_with_notice(render_template("fragments/filament_row.html", f=f), message)
 
 
 @bp.route("/products/<int:item_id>/adjust", methods=["POST"])
@@ -94,7 +96,18 @@ def adjust_product(item_id: int):
     p, err = product_controller.adjust(g.db_session, item_id, request.form.get("direction"), amount)
     if err:
         return _adjust_error("product", "p", item_id, request.form.get("direction"), request.form.get("amount"), err)
-    return render_template("fragments/product_row.html", p=p)
+    message = _adjust_message(request.form.get("direction"), fmt_units(amount), p.name, fmt_amount("product", p.get_stock()))
+    return _row_with_notice(render_template("fragments/product_row.html", p=p), message)
+
+
+def _adjust_message(direction, amount_text, name, now_text):
+    verb = "Added" if direction == "increase" else "Removed"
+    preposition = "to" if direction == "increase" else "from"
+    return f"{verb} {amount_text} {preposition} {name}. Now {now_text}."
+
+
+def _row_with_notice(row_html, message):
+    return row_html + render_template("fragments/notice_row.html", message=message)
 
 
 def _adjust_error(kind, prefix, item_id, direction, amount, error):
@@ -117,7 +130,7 @@ def edit_filament(item_id: int):
     if err:
         f = g.db_session.get(filament_controller.Filament, item_id)
         return render_template("fragments/edit_filament_form.html", f=f, error=E.message(err))
-    return render_template("fragments/filament_row.html", f=f)
+    return _row_with_notice(render_template("fragments/filament_row.html", f=f), f"Saved changes to {f.table_name}.")
 
 
 @bp.route("/products/<int:item_id>", methods=["POST"])
@@ -132,23 +145,27 @@ def edit_product(item_id: int):
     if err:
         p = g.db_session.get(product_controller.Product, item_id)
         return render_template("fragments/edit_product_form.html", p=p, error=E.message(err))
-    return render_template("fragments/product_row.html", p=p)
+    return _row_with_notice(render_template("fragments/product_row.html", p=p), f"Saved changes to {p.name}.")
 
 
 @bp.route("/filaments/<int:item_id>", methods=["DELETE"])
 def delete_filament(item_id: int):
+    f = g.db_session.get(filament_controller.Filament, item_id)
+    label = f.table_name if f else ""
     ok, err = filament_controller.delete(g.db_session, item_id)
     if err:
         return render_template("fragments/error_row.html", error=E.message(err))
-    return ""
+    return render_template("fragments/notice_row.html", message=f"Deleted {label}.")
 
 
 @bp.route("/products/<int:item_id>", methods=["DELETE"])
 def delete_product(item_id: int):
+    p = g.db_session.get(product_controller.Product, item_id)
+    label = p.name if p else ""
     ok, err = product_controller.delete(g.db_session, item_id)
     if err:
         return render_template("fragments/error_row.html", error=E.message(err))
-    return ""
+    return render_template("fragments/notice_row.html", message=f"Deleted {label}.")
 
 
 @bp.route("/items/new")

@@ -59,7 +59,7 @@ def insufficient_stock(available: int) -> str:
 def order_needs_more_filament(required, available, filament: str) -> str:
     return (
         f"Cannot complete: this order needs {_grams(required)} g but only "
-        f"{_grams(available)} g of {filament} is available."
+        f"{_grams(available)} g of {filament} is available. Restock the filament, then try again."
     )
 
 
