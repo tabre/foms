@@ -1,1 +1,7 @@
-{% if warning %}<div class="banner banner-warning" role="alert">{{ warning }}</div>{% endif %}
+{% if info %}
+{% if info.short %}
+<div class="banner banner-warning" role="alert">Not enough filament: this order needs {{ info.required }} of {{ info.name }}, but only {{ info.available }} is available. You can still submit the order, but it can't be completed until more filament is in stock.</div>
+{% else %}
+<div class="banner banner-success" role="status">This order needs {{ info.required }} of {{ info.name }}. {{ info.available }} available.</div>
+{% endif %}
+{% endif %}

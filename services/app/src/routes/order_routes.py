@@ -1,4 +1,6 @@
 """Order routes: new order, warning fragment, orders list, complete, delete."""
+from decimal import Decimal
+
 from flask import Blueprint, flash, g, redirect, render_template, request
 
 from src import errors as E
@@ -23,12 +25,17 @@ def order_warning():
         quantity = int(request.args.get("quantity") or 0)
     except ValueError:
         quantity = 0
-    warning = None
+    info = None
     if product and filament and quantity > 0:
-        required = quantity * product.weight_per_unit_g
-        if required > filament.weight_available_g:
-            warning = E.order_needs_more_filament(required, filament.weight_available_g, filament.table_name)
-    return render_template("fragments/order_warning.html", warning=warning)
+        required = Decimal(quantity) * Decimal(product.weight_per_unit_g)
+        available = Decimal(filament.weight_available_g)
+        info = {
+            "required": fmt_amount("filament", required),
+            "available": fmt_amount("filament", available),
+            "name": filament.table_name,
+            "short": required > available,
+        }
+    return render_template("fragments/order_warning.html", info=info)
 
 
 def _orders_context(error=None, message=None):

@@ -50,6 +50,7 @@ function initCombobox(input) {
     input.dataset.value = value;
     lastValid = { value, label };
     selected = true;
+    hidden.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
   function open() {

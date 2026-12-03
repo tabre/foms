@@ -15,9 +15,9 @@
         {{ macros.combobox("Color", "filament_id", "/options/filaments", value=form.filament_id, required=True, params="type=" + (form.type or ""), extra_class="prefill-target", depends="type") }}
 
         <label for="quantity" class="required">Quantity *</label>
-        <input id="quantity" name="quantity" type="number" min="1" max="9999" value="{{ form.quantity or 1 }}" required
-               hx-get="/orders/new/warning" hx-trigger="change" hx-params="*" hx-target="#order-warning"/>
-        <div id="order-warning"></div>
+        <input id="quantity" name="quantity" type="number" min="1" max="9999" value="{{ form.quantity or 1 }}" required/>
+        <div id="order-warning" hx-get="/orders/new/warning" hx-trigger="load, change from:#order-form"
+             hx-include="#order-form" hx-sync="this:replace" hx-swap="innerHTML"></div>
 
         <label for="due_date" class="required">Due date *</label>
         <input id="due_date" name="due_date" type="date" value="{{ form.due_date or '' }}" required/>
